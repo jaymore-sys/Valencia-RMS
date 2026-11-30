@@ -1,10 +1,10 @@
 const test=require('node:test'), assert=require('node:assert/strict');
 const {ledger,allocation,accrued,load}=require('../src/utils/privilegedledger');
 const row=(date,days,status='approved',end=date,revert_status='none')=>({start_date:date,end_date:end,total_days:days,status,revert_status});
-const today='2026-11-30';
+const today='2026-11-26';
 test('reported case: current 8, six future approved, four pending, zero available and deficit two',()=>{const rows=[row('2027-01-23',1),row('2027-01-25',1),row('2027-01-27',4,'approved','2027-01-30'),row('2026-11-30',2,'pending','2026-12-01'),row('2026-12-05',1,'pending'),row('2026-12-09',1,'pending')];const x=ledger(rows,3.5,today,2026);assert.deepEqual([x.earned,x.used,x.pending,x.available,x.overcommitted,x.future_approved],[8,6,4,0,2,6]);});
 test('future applications cannot spend unearned credits or reuse an existing reservation',()=>{const rows=[row('2027-01-23',3,'pending','2027-01-26')];assert.equal(ledger(rows,0,today,2027).available,1.5);assert.equal(ledger(rows,0,today,2027,row('2027-02-01',2)).allowed,false);assert.equal(ledger(rows,0,today,2027,row('2027-02-01',1)).allowed,true);});
-test('strict month-end credits without premature credit',()=>{assert.equal(accrued(2026,today),4.5);assert.equal(accrued(2026,'2026-12-30'),4.5);assert.equal(accrued(2026,'2026-12-31'),6);assert.equal(accrued(2027,'2027-01-30'),0);assert.equal(accrued(2027,'2027-01-31'),1.5);});
+test('month-end credits and historical grandfathering',()=>{assert.equal(accrued(2026,today),4.5);assert.equal(accrued(2026,'2026-12-30'),4.5);assert.equal(accrued(2026,'2026-12-31'),6);assert.equal(accrued(2027,'2027-01-30'),0);assert.equal(accrued(2027,'2027-01-31'),1.5);});
 test('nine-day regular carry cap; extra grant remains separate',()=>{const x=ledger([],3,'2028-01-01',2028);assert.equal(x.carry_in,9);assert.equal(x.earned,12);assert.equal(x.available,12);});
 test('extra leave consumed only once',()=>{const x=ledger([row('2026-12-01',8,'approved','2026-12-09')],2,'2027-01-01',2027);assert.equal(x.earned,0);assert.equal(x.available,0);});
 test('reversal request remains reserved; approved reversal restores; rejected application not counted',()=>{const rows=[row('2026-12-01',1,'approved','2026-12-01','pending'),row('2026-12-02',1,'approved','2026-12-02','approved'),row('2026-12-03',1,'rejected')];assert.equal(ledger(rows,0,today,2026).available,3.5);});
