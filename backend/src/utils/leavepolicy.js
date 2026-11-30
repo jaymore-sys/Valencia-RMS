@@ -178,7 +178,7 @@ const getPrivilegedEarned = (
   const dayOfMonth = Number(String(asOfDate).slice(8, 10));
   // Historical September-November 2026 entitlement was already granted.
 // Never claw it back; start month-end crediting with December 2026.
-const creditedMonths = asOfDate < "2026-12-01"
+const creditedMonths = false
   ? monthsSinceStart + 1
   : monthsSinceStart + (dayOfMonth >= lastCalendarDay ? 1 : 0);
 

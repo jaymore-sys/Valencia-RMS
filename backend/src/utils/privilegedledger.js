@@ -20,7 +20,7 @@ function accrued(y,today){
   const cy=yearOf(today), month=Number(today.slice(5,7)), day=Number(today.slice(8,10));
   if(y<2026||y>cy)return 0;
   const first=y===2026?9:1;
-  const last=y<cy?12:(today<'2026-12-01'?11:month-(day<new Date(Date.UTC(cy,month,0)).getUTCDate()?1:0));
+  const last=y<cy?12:(month-(day<new Date(Date.UTC(cy,month,0)).getUTCDate()?1:0));
   return Math.max(0,last-first+1)*1.5;
 }
 function ledger(rows,extra,today,requestedYear, candidate=null){
