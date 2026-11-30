@@ -17,10 +17,15 @@ function allocation(row) {
   return [...counts].map(([year,days])=>({year,days}));
 }
 function accrued(y,today){
+  if(today<START||y<2026)return 0;
   const cy=yearOf(today), month=Number(today.slice(5,7)), day=Number(today.slice(8,10));
-  if(y<2026||y>cy)return 0;
+  // Each entitlement month becomes available on the last date of its preceding month (IST date supplied by caller).
+  const advance=day===new Date(Date.UTC(cy,month,0)).getUTCDate()?1:0;
+  const effective=new Date(Date.UTC(cy,month-1+advance,1));
+  const ey=effective.getUTCFullYear();
+  if(y>ey)return 0;
   const first=y===2026?9:1;
-  const last=y<cy?12:(today<'2026-12-01'?11:month-(day<new Date(Date.UTC(cy,month,0)).getUTCDate()?1:0));
+  const last=y<ey?12:effective.getUTCMonth()+1;
   return Math.max(0,last-first+1)*1.5;
 }
 function ledger(rows,extra,today,requestedYear, candidate=null){
@@ -36,7 +41,8 @@ function ledger(rows,extra,today,requestedYear, candidate=null){
       const v=map.get(x.year)||{used:0,pending:0};v[r.status==='approved'?'used':'pending']+=x.days;map.set(x.year,v);
     }
   }
-  const horizon=Math.max(cy,target,...map.keys());
+  const advanceNextYear=accrued(cy+1,today);
+  const horizon=Math.max(cy,target,advanceNextYear?cy+1:cy,...map.keys());
   if(horizon>cy+10)throw new Error('Future privileged leave exceeds reconciliation horizon');
   function simulate(add=[], through=horizon){
     let regular=0, grant=Math.max(0,Number(extra)), debt=Math.max(0,-Number(extra)), result=new Map();
@@ -59,16 +65,26 @@ function ledger(rows,extra,today,requestedYear, candidate=null){
   if(target>=cy)for(const [y,u] of map)if(y>cy){futureUsed+=u.used;futurePending+=u.pending;}
   used+=futureUsed;pending+=futurePending;
   const fits=add=>{const sim=simulate(add,Math.max(horizon,...add.map(x=>x.year)));return [...sim].filter(([y])=>y>=cy).every(([,x])=>x.debt<1e-8);};
+  // January credit is earned in January's entitlement bucket, never part of the nine-day carry cap.
+  const advance=target>=cy?advanceNextYear:0;
   let available=0;
   if(target<cy)available=Math.max(0,v.opening-v.used-v.pending);
   else if(fits([])){
     // Monotonic capacity: all other reservations remain in the ledger.
-    let lo=0,hi=Math.floor(Math.max(0,v.opening-used-pending)*100+1e-8);
-    while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(fits([{year:target,days:mid/100}]))lo=mid;else hi=mid-1;}available=lo/100;
+    let lo=0,hi=Math.floor(Math.max(0,v.opening+advance-used-pending)*100+1e-8);
+    const capacityFits=days=>{
+      if(advance&&target===cy){
+        // Dashboard shows the combined spendable balance; actual applications still validate their own dates.
+        const current=Math.min(days,v.regular+v.grant);
+        return fits([{year:cy,days:current},{year:cy+1,days:days-current}]);
+      }
+      return fits([{year:target,days}]);
+    };
+    while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(capacityFits(mid/100))lo=mid;else hi=mid-1;}available=lo/100;
   }
   const overcommitted=Math.max(0,...[...base].filter(([y])=>y>=cy).map(([,x])=>x.debt));
   const requested=candidate?allocation(candidate):null;
-  return {earned:round(v.opening),used:round(used),pending:round(pending),available:round(available),carry_in:round(v.carry),carry_cap:CAP,future_approved:round(futureUsed),future_pending:round(futurePending),overcommitted:round(overcommitted),allowed:requested?fits(requested):undefined};
+  return {earned:round(v.opening+advance),used:round(used),pending:round(pending),available:round(available),carry_in:round(v.carry),carry_cap:CAP,future_approved:round(futureUsed),future_pending:round(futurePending),overcommitted:round(overcommitted),allowed:requested?fits(requested):undefined};
 }
 async function load(db,employeeId,excludeLeaveId,today,year,candidate=null){
  const args=[employeeId,START];if(excludeLeaveId)args.push(excludeLeaveId);

@@ -155,40 +155,11 @@ Jan 2027 = 7.5
 const getPrivilegedEarned = (
   asOfDate = getIndiaToday()
 ) => {
-  if (
-    asOfDate <
-    POLICY_START_DATE
-  ) {
-    return 0;
-  }
-
-  const [
-    year,
-    month,
-  ] = String(asOfDate)
-    .slice(0, 7)
-    .split("-")
-    .map(Number);
-
-  const monthsSinceStart =
-    (year - 2026) * 12 +
-    (month - 9);
-
-  const lastCalendarDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const dayOfMonth = Number(String(asOfDate).slice(8, 10));
-  // Historical September-November 2026 entitlement was already granted.
-// Never claw it back; start month-end crediting with December 2026.
-const creditedMonths = asOfDate < "2026-12-01"
-  ? monthsSinceStart + 1
-  : monthsSinceStart + (dayOfMonth >= lastCalendarDay ? 1 : 0);
-
-  return formatNumber(
-    Math.max(
-      0,
-      creditedMonths
-    ) *
-      MONTHLY_PRIVILEGED_CREDIT
-  );
+  const { accrued } = require('./privilegedledger');
+  const year = Number(String(asOfDate).slice(0,4));
+  let total = 0;
+  for(let y=2026;y<=year+1;y++) total += accrued(y,asOfDate);
+  return formatNumber(total);
 };
 
 /*
