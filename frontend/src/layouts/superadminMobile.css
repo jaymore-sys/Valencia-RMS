@@ -828,3 +828,41 @@
     background: transparent !important;
   }
 }
+
+
+/* BACK BUTTON INLINE FIX */
+@media (max-width: 900px) {
+  .sa-shell .sa-back-btn {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    width: auto !important;
+    min-width: 76px !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    gap: 6px !important;
+    line-height: 1 !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+  }
+
+  .sa-shell .sa-back-btn span {
+    display: inline-block !important;
+    flex-shrink: 0 !important;
+    color: #ff5733 !important;
+    font-size: 17px !important;
+    line-height: 1 !important;
+  }
+
+  .sa-shell.mobile-nav-open .sa-back-btn {
+    display: none !important;
+  }
+
+  .sa-shell .rms-page-title {
+    padding-right: 100px !important;
+  }
+}

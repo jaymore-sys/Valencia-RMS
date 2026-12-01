@@ -447,7 +447,20 @@ const [
 
   useEffect(() => {
     if (summaryOnly) {
-      loadMonth(today);
+      if (dashboardUserId.current) {
+        const start = addDays(today, -30);
+        setRangeMode("custom");
+        setFromDate(start);
+        setToDate(today);
+        fetchEmployeeSummary({
+          startDate: start,
+          endDate: today,
+          searchValue: "",
+          departmentValue: "all",
+        });
+      } else {
+        loadMonth(today);
+      }
       return;
     }
 
