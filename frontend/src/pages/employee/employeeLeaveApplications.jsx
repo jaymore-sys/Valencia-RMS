@@ -1886,8 +1886,8 @@ const casualAvailable = Number(
     );
 
     const canApplyUnpaidLeave =
-      casualAvailable <= 0 &&
-      privilegedAvailable <= 0;
+      casualAvailable <= 0.5 ||
+      privilegedAvailable <= 0.5;
 
     return (
       <div style={styles.page}>
