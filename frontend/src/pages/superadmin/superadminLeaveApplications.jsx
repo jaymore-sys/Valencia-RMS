@@ -32,8 +32,7 @@ const SuperadminLeaveApplications = () => {
 
   
 
-  const [filter, setFilter] =
-    useState("all");
+  const [filter, setFilter] = useState(new URLSearchParams(window.location.search).get("status") === "pending" ? "pending" : "all");
 
   const [selectedLeave, setSelectedLeave] =
     useState(null);
@@ -246,7 +245,7 @@ const getStatusLabel = (leave) => {
     useState(PHONE_PAGE_SIZE);
 
   // employees / admins / escalated are shown separately
-  const [group, setGroup] = useState("employees");
+  const [group, setGroup] = useState(() => { const g = new URLSearchParams(window.location.search).get("group"); return ["all", "escalated"].includes(g) ? g : "employees"; });
 
   useEffect(() => {
     setVisibleCount(PHONE_PAGE_SIZE);
@@ -271,6 +270,7 @@ const getStatusLabel = (leave) => {
 
   const groupedApplications = useMemo(
     () => ({
+      all: applications,
       employees: applications.filter((a) => groupOf(a) === "employees"),
       admins: applications.filter((a) => groupOf(a) === "admins"),
       escalated: applications.filter((a) => groupOf(a) === "escalated"),
@@ -292,7 +292,7 @@ const getStatusLabel = (leave) => {
             application.status ||
               ""
           ).toLowerCase() ===
-          filter
+          filter && (filter !== "pending" || String(application.revert_status || "none").toLowerCase() !== "approved")
       );
     }, [
       groupApplications,
@@ -634,6 +634,7 @@ if (leaveType === "sick") {
   ];
 
   const groupTabs = [
+    { id: "all", label: "All Applicants" },
     { id: "employees", label: "Employees" },
     { id: "admins", label: "Admins" },
     { id: "escalated", label: "Escalated" },
@@ -663,6 +664,7 @@ useEffect(() => {
 
     if(found){
 
+      setGroup(groupOf(found));
       setSelectedLeave(found);
       setShowModal(true);
 
@@ -793,7 +795,7 @@ return (
     ? "Escalated Leave Requests"
     : group === "admins"
     ? "Admin Leave Requests"
-    : "Employee Leave Requests"}
+    : group === "all" ? "All Leave Requests" : "Employee Leave Requests"}
 </h2>
 
            <p style={styles.sectionSubtitle}>
@@ -801,7 +803,7 @@ return (
     ? "Requests escalated by an admin for your approval."
     : group === "admins"
     ? "Leave requests from Admins and Administrators."
-    : "Leave requests from Employees."}
+    : group === "all" ? "Leave requests from all applicants." : "Leave requests from Employees."}
 </p>
           </div>
 

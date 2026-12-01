@@ -672,6 +672,7 @@ const SuperadminProjects = () => {
      FILTER PROJECTS
   ========================================================= */
 
+  const [overdueOnly, setOverdueOnly] = useState(new URLSearchParams(window.location.search).get("filter") === "overdue");
   const filteredProjects =
     useMemo(() => {
       const term =
@@ -733,6 +734,7 @@ const SuperadminProjects = () => {
               creatorFilter;
 
           return (
+            (!overdueOnly || (project.due_date && String(project.due_date).slice(0, 10) < new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"}) && !["completed", "done", "complete", "cancelled", "rejected", "on_hold"].includes(String(project.status || "").toLowerCase()))) &&
             matchesSearch &&
             matchesDepartment &&
             matchesCreator
@@ -741,6 +743,7 @@ const SuperadminProjects = () => {
       );
     }, [
       preparedProjects,
+      overdueOnly,
       search,
       departmentFilter,
       creatorFilter,
@@ -1726,6 +1729,7 @@ const SuperadminProjects = () => {
 
       {/* KANBAN */}
 
+      {overdueOnly && <div style={{margin:"12px 0",display:"flex",gap:12,alignItems:"center"}}><strong>Showing overdue projects only</strong><button type="button" onClick={() => setOverdueOnly(false)}>Show all</button></div>}
       <StatusFilterChips
         columns={PROJECT_COLUMNS}
         counts={Object.fromEntries(

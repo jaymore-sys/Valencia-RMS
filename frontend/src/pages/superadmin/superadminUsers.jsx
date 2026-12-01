@@ -6,6 +6,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 import "./superadminUsers.css";
 import "./superadminUsersExtra.css";
@@ -29,6 +30,9 @@ const escapeCsvValue = (value) => {
 
 const SuperadminUsers = () => {
   const importInputRef = useRef(null);
+  const navigate = useNavigate();
+  const detailsRequest = useRef(0);
+  const [monthLoading, setMonthLoading] = useState(false);
 
   const [users, setUsers] = useState([]);
   const [selectedDetails, setSelectedDetails] = useState(null);
@@ -61,15 +65,18 @@ const SuperadminUsers = () => {
 
   // keepOpen: switching the attendance month keeps the dialog on screen
   const openUserDetails = async (userId, month, keepOpen = false) => {
+    const requestId = ++detailsRequest.current;
     try {
-      if (!keepOpen) setDetailsLoading(true);
+      if (keepOpen) setMonthLoading(true);
+      else setDetailsLoading(true);
       setMessage("");
 
       const response = await api.get(`/superadmin/users/${userId}`, {
         params: month ? { month } : {},
       });
-      setSelectedDetails(response.data);
+      if (requestId === detailsRequest.current) setSelectedDetails(response.data);
     } catch (error) {
+      if (requestId !== detailsRequest.current) return;
       setMessageType("error");
       setMessage(
         error.response?.data?.message ||
@@ -77,12 +84,17 @@ const SuperadminUsers = () => {
           "Failed to load user details."
       );
     } finally {
-      setDetailsLoading(false);
+      if (requestId === detailsRequest.current) {
+        setDetailsLoading(false);
+        setMonthLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     fetchUsers();
+    const id = new URLSearchParams(window.location.search).get("userId");
+    if (id && /^\d+$/.test(id)) openUserDetails(id);
   }, []);
 const getSkillsList = (user) => {
   return String(user?.skills || "")
@@ -519,6 +531,8 @@ const filteredUsers = useMemo(() => {
                 <input
                   type="month"
                   className="sa-users-month-input"
+                  aria-label="Attendance month"
+                  disabled={monthLoading}
                   value={selectedDetails.attendance_summary?.month || ""}
                   onChange={(event) =>
                     event.target.value &&
@@ -531,8 +545,9 @@ const filteredUsers = useMemo(() => {
                 />
               </div>
 
+              {monthLoading && <p role="status">Loading selected month…</p>}
               <p className="sa-users-updated-note">
-                Attendance is imported in batches. Data is updated up to{" "}
+                Selected period: {selectedDetails.attendance_summary?.from_date || "-"} to {selectedDetails.attendance_summary?.to_date || "-"}. Latest imported data across all months: {" "}
                 <strong>
                   {selectedDetails.attendance_summary?.imported_until || "-"}
                 </strong>
@@ -560,18 +575,15 @@ const filteredUsers = useMemo(() => {
               {selectedDetails.leaves?.length ? (
                 <div className="sa-users-mini-list">
                   {selectedDetails.leaves.map((leave) => (
-                    <article className="sa-users-mini-card" key={leave.leave_id}>
+                    <button type="button" className="sa-users-mini-card" style={{width:"100%",textAlign:"left",cursor:"pointer"}} key={leave.leave_id} onClick={() => { detailsRequest.current++; setSelectedDetails(null); navigate(`/superadmin/leave-applications?openLeave=${encodeURIComponent(leave.leave_id)}`); }}>
                       <div>
                         <strong>
-                          {String(leave.leave_type || "").replace(/_/g, " ")}
+                          {leave.start_date}{leave.end_date && leave.end_date !== leave.start_date ? ` to ${leave.end_date}` : ""}
                         </strong>
-                        <span>
-                          {leave.start_date}
-                          {leave.end_date && leave.end_date !== leave.start_date
-                            ? ` to ${leave.end_date}`
-                            : ""}{" "}
-                          · {Number(leave.total_days || 0)} day(s)
+                        <span title={leave.reason || ""} style={{display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical",overflow:"hidden",overflowWrap:"anywhere"}}>
+                          {String(leave.reason || "No reason provided").trim() || "No reason provided"}
                         </span>
+                        <small>{Number(leave.total_days || 0)} day(s)</small>
                       </div>
 
                       <span className="sa-users-badge">
@@ -579,7 +591,7 @@ const filteredUsers = useMemo(() => {
                           ? `${leave.status} · escalated`
                           : leave.status}
                       </span>
-                    </article>
+                    </button>
                   ))}
                 </div>
               ) : (
@@ -662,7 +674,7 @@ const filteredUsers = useMemo(() => {
             />
 
             <section className="sa-users-modal-section">
-              <h3>Recent Attendance</h3>
+              <h3>Attendance Records · {selectedDetails.attendance_summary?.month || ""}</h3>
 
               {selectedDetails.recent_attendance?.length ? (
                 <div className="sa-users-attendance-wrap">

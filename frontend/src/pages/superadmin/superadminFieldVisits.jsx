@@ -53,11 +53,11 @@ export default function SuperadminFieldVisits() {
 
   const [visits,setVisits] = useState([]);
 
-  const [tab,setTab] = useState("admin");
+  const [tab,setTab] = useState(new URLSearchParams(window.location.search).get("group") === "all" ? "all" : "admin");
 
   const [search,setSearch] = useState("");
 
-  const [status,setStatus] = useState("all");
+  const [status,setStatus] = useState(new URLSearchParams(window.location.search).get("status") === "pending" ? "pending" : "all");
 
   const [loading,setLoading] = useState(true);
 
@@ -105,7 +105,7 @@ export default function SuperadminFieldVisits() {
   const tabVisits = useMemo(()=>{
     const time=x=>{const n=Date.parse(x);return Number.isNaN(n)?0:n;};
     return visits
-      .filter(v=>tab === "admin" ? roleOf(v) === "admin" : roleOf(v) === "employee")
+      .filter(v=>tab === "all" || (tab === "admin" ? roleOf(v) === "admin" : roleOf(v) === "employee"))
       .sort((a,b)=>(statusOf(a)==="pending"?0:1)-(statusOf(b)==="pending"?0:1)||time(b.visit_date)-time(a.visit_date)||time(b.created_at)-time(a.created_at)||Number(b.visit_id)-Number(a.visit_id));
   },[visits,tab]);
 
@@ -171,7 +171,7 @@ export default function SuperadminFieldVisits() {
 
     <div role="tablist" aria-label="Field visit owner" style={{display:"flex",gap:8,margin:"20px 0",flexWrap:"wrap"}}>
 
-      {[{id:"admin",label:"Admin Field Visits"},{id:"employee",label:"Employee Field Visits"}].map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} type="button" onClick={()=>{setTab(t.id);setStatus("all");setSearch("");setPerson("all");}} style={{padding:"12px 18px",borderRadius:10,border:"1px solid #e2e8f0",fontWeight:700,cursor:"pointer",background:tab===t.id?"#ff5838":"#fff",color:tab===t.id?"#fff":"#24324b"}}>{t.label}</button>)}
+      {[{id:"all",label:"All Field Visits"},{id:"admin",label:"Admin Field Visits"},{id:"employee",label:"Employee Field Visits"}].map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} type="button" onClick={()=>{setTab(t.id);setStatus("all");setSearch("");setPerson("all");}} style={{padding:"12px 18px",borderRadius:10,border:"1px solid #e2e8f0",fontWeight:700,cursor:"pointer",background:tab===t.id?"#ff5838":"#fff",color:tab===t.id?"#fff":"#24324b"}}>{t.label}</button>)}
 
     </div>
 

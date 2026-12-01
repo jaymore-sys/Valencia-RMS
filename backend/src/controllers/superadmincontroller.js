@@ -2905,10 +2905,10 @@ const getSuperadminUserById = async (req, res) => {
           remarks
         FROM attendance
         WHERE employee_id = ?
+          AND attendance_date BETWEEN ? AND ?
         ORDER BY attendance_date DESC
-        LIMIT 30
         `,
-        [userId]
+        [userId, fromDate, toDate]
       ),
       db.query(
         `
@@ -2918,6 +2918,7 @@ const getSuperadminUserById = async (req, res) => {
           DATE_FORMAT(start_date, '%Y-%m-%d') AS start_date,
           DATE_FORMAT(end_date, '%Y-%m-%d') AS end_date,
           total_days,
+          reason,
           status,
           escalated_for_approval
         FROM leave_applications
@@ -3012,7 +3013,18 @@ const getSuperadminUserById = async (req, res) => {
       assigned_tasks: assignedTasks,
       created_tasks: createdTasks,
       assigned_projects: assignedProjects,
-      recent_attendance: recentAttendance,
+      recent_attendance: Array.isArray(hrRow?.daily_records)
+        ? hrRow.daily_records.map((record, index) => {
+            const raw = recentAttendance.find(row => String(row.attendance_date).slice(0, 10) === String(record.attendance_date).slice(0, 10));
+            return {
+              ...raw,
+              ...record,
+              attendance_id: record.attendance_id || raw?.attendance_id || `day-${record.attendance_date}-${index}`,
+              status: record.final_status || record.status || raw?.status,
+              remarks: [record.remarks || raw?.remarks, record.pending_request_type, record.late_mark_reason].filter(Boolean).join(" · "),
+            };
+          }).sort((a, b) => String(b.attendance_date).localeCompare(String(a.attendance_date)))
+        : recentAttendance,
       leaves,
       field_visits: fieldVisits,
       mini_tasks: miniTasks,
@@ -5372,8 +5384,25 @@ const deleteOwnSuperadminProject =
 
 const OPEN_TASK_FILTER = `
   (t.parent_task_id IS NULL OR t.parent_task_id = 0)
-  AND LOWER(COALESCE(t.status, '')) NOT IN
-    ('completed', 'done', 'complete', 'cancelled', 'rejected')
+  AND LOWER(TRIM(COALESCE(t.status, ''))) NOT IN
+    ('completed', 'done', 'complete', 'cancelled', 'canceled', 'rejected', 'reject')
+  AND (
+    EXISTS (
+      SELECT 1 FROM tasks child
+      WHERE child.parent_task_id = t.task_id
+        AND COALESCE(child.is_checked, 0) <> 1
+        AND LOWER(COALESCE(child.status, '')) NOT IN ('completed', 'done', 'complete')
+        AND COALESCE(child.progress, 0) < 100
+    )
+    OR (
+      NOT EXISTS (SELECT 1 FROM tasks child WHERE child.parent_task_id = t.task_id)
+      AND (
+        COALESCE(t.progress, 0) < 100
+        OR LOWER(TRIM(COALESCE(t.status, ''))) IN
+          ('ongoing','in_progress','progress','under_review','review','pending_review','blocked','on_hold','hold')
+      )
+    )
+  )
 `;
 
 const getSuperadminAttention = async (req, res) => {
@@ -5407,7 +5436,6 @@ const getSuperadminAttention = async (req, res) => {
           AND LOWER(la.status) = 'pending'
           AND COALESCE(la.revert_status, 'none') <> 'approved'
         ORDER BY la.escalated_at DESC, la.leave_id DESC
-        LIMIT 8
         `
       ),
       db.query(

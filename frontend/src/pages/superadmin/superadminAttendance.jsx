@@ -236,11 +236,7 @@ const SuperadminAttendance =
 
     ] =
 
-      useState(
-
-        "myAttendance"
-
-      );
+      useState(new URLSearchParams(window.location.search).has("userId") ? "hrSummary" : "myAttendance");
 
 
 

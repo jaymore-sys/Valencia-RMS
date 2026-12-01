@@ -524,6 +524,7 @@ const SuperadminTasks = () => {
      FILTER TASKS
   ========================================================= */
 
+  const [overdueOnly, setOverdueOnly] = useState(new URLSearchParams(window.location.search).get("filter") === "overdue");
   const filteredTasks =
     useMemo(() => {
       const term =
@@ -593,6 +594,7 @@ const SuperadminTasks = () => {
           }
 
           return (
+            (!overdueOnly || (task.due_date && String(task.due_date).slice(0, 10) < new Date().toLocaleDateString("en-CA", {timeZone:"Asia/Kolkata"}) && !["completed", "done", "complete", "cancelled", "canceled", "rejected", "reject"].includes(String(task.status || "").trim().toLowerCase()) && normalizeStatus(task.status_group || task.status) !== "completed")) &&
             matchesSearch &&
             matchesDepartment &&
             matchesAssignee
@@ -601,6 +603,7 @@ const SuperadminTasks = () => {
       );
     }, [
       tasks,
+      overdueOnly,
       search,
       department,
       assignee,
@@ -783,6 +786,7 @@ const SuperadminTasks = () => {
 
       {/* KANBAN */}
 
+      {overdueOnly && <div style={{margin:"12px 0",display:"flex",gap:12,alignItems:"center"}}><strong>Showing overdue tasks only</strong><button type="button" onClick={() => setOverdueOnly(false)}>Show all</button></div>}
       <StatusFilterChips
         columns={STATUS_COLUMNS}
         counts={Object.fromEntries(

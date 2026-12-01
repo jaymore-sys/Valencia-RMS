@@ -762,7 +762,7 @@ const SuperadminOverview = () => {
               type="button"
               className="sa-ov-attn-tile"
               onClick={() =>
-                navigate("/superadmin/leave-applications")
+                navigate("/superadmin/leave-applications?group=all&status=pending")
               }
             >
               <strong>{attention.pending_leaves}</strong>
@@ -777,7 +777,7 @@ const SuperadminOverview = () => {
                   : ""
               }`}
               onClick={() =>
-                navigate("/superadmin/leave-applications")
+                navigate("/superadmin/leave-applications?group=escalated&status=pending")
               }
             >
               <strong>{attention.escalated_leaves.length}</strong>
@@ -787,7 +787,7 @@ const SuperadminOverview = () => {
             <button
               type="button"
               className="sa-ov-attn-tile"
-              onClick={() => navigate("/superadmin/field-visits")}
+              onClick={() => navigate("/superadmin/field-visits?group=all&status=pending")}
             >
               <strong>{attention.pending_field_visits}</strong>
               <span>Pending field visits</span>
@@ -798,7 +798,7 @@ const SuperadminOverview = () => {
               className={`sa-ov-attn-tile ${
                 attention.overdue_tasks.count ? "hot" : ""
               }`}
-              onClick={() => navigate("/superadmin/tasks")}
+              onClick={() => navigate("/superadmin/tasks?filter=overdue")}
             >
               <strong>{attention.overdue_tasks.count}</strong>
               <span>Overdue tasks</span>
@@ -807,7 +807,7 @@ const SuperadminOverview = () => {
             <button
               type="button"
               className="sa-ov-attn-tile"
-              onClick={() => navigate("/superadmin/projects")}
+              onClick={() => navigate("/superadmin/projects?filter=overdue")}
             >
               <strong>{attention.overdue_projects}</strong>
               <span>Overdue projects</span>
@@ -861,7 +861,7 @@ const SuperadminOverview = () => {
                   type="button"
                   key={task.task_id}
                   className="sa-ov-attn-row"
-                  onClick={() => navigate("/superadmin/tasks")}
+                  onClick={() => navigate(`/superadmin/tasks?open=${encodeURIComponent(task.task_id)}`)}
                 >
                   <div>
                     <strong>{task.task_title}</strong>
@@ -886,7 +886,7 @@ const SuperadminOverview = () => {
                   type="button"
                   key={person.user_id}
                   className="sa-ov-attn-row"
-                  onClick={() => navigate("/superadmin/attendance")}
+                  onClick={() => navigate(`/superadmin/attendance?userId=${encodeURIComponent(person.user_id)}`)}
                 >
                   <div>
                     <strong>{person.full_name}</strong>
@@ -930,7 +930,7 @@ const SuperadminOverview = () => {
                   type="button"
                   key={person.user_id}
                   className="sa-ov-attn-row"
-                  onClick={() => navigate("/superadmin/users")}
+                  onClick={() => navigate(`/superadmin/users?userId=${encodeURIComponent(person.user_id)}`)}
                 >
                   <span className="sa-ov-rank">{index + 1}</span>
 

@@ -186,6 +186,7 @@ const StatusBadge = ({ value }) => {
 export default function HrAttendance({ summaryOnly = false }) {
   const today = todayString();
   const fileInputRef = useRef(null);
+  const dashboardUserId = useRef(summaryOnly ? new URLSearchParams(window.location.search).get("userId") : null);
 
   const [activeTab, setActiveTab] = useState(
     summaryOnly ? "employee-summary" : "attendance"
@@ -490,13 +491,15 @@ const [
       }
     );
 
-    setEmployeeSummaries(
-      Array.isArray(
-        response.data?.employees
-      )
-        ? response.data.employees
-        : []
-    );
+    const rows = Array.isArray(response.data?.employees) ? response.data.employees : [];
+    setEmployeeSummaries(rows);
+    if (dashboardUserId.current) {
+      const target = rows.find(item => String(item.user_id ?? item.employee_id) === dashboardUserId.current);
+      if (target) {
+        setSelectedEmployeeSummary(target);
+        dashboardUserId.current = null;
+      }
+    }
   } catch (err) {
     console.error(
       "Employee attendance summary:",

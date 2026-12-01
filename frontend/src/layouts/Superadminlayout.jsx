@@ -520,6 +520,9 @@ const SuperadminLayout = () => {
 
       <main className="sa-main">
 
+        {location.pathname !== "/superadmin/overview" && location.pathname !== "/superadmin" && (
+          <div style={{padding:"12px 20px 0"}}><button type="button" onClick={() => navigate("/superadmin/overview")} style={{border:"1px solid #dbe1e8",borderRadius:8,background:"white",padding:"7px 11px",fontSize:13,fontWeight:700,cursor:"pointer",color:"#24324b",display:"inline-flex",alignItems:"center",gap:6,minHeight:36}}>← Back</button></div>
+        )}
         <Outlet/>
         {CHAT_UI_ENABLED && (
           <Suspense fallback={null}>

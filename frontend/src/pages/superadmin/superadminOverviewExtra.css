@@ -107,7 +107,8 @@
   font-size: 12px;
 }
 
-.sa-ov-rank {
+.sa-ov-attn-row .sa-ov-rank {
+  margin-top: 0;
   flex: none;
   width: 32px;
   height: 32px;
@@ -133,4 +134,27 @@
   .sa-ov-attn-tiles > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
+}
+
+/* Superadmin v3: scoped responsive fixes */
+.sa-shell .sa-ov-attn-row > span.sa-ov-rank {
+  display: grid !important; place-items: center !important;
+  margin: 0 !important; padding: 0 !important;
+  color: #fff !important; font-size: 15px !important;
+  line-height: 1 !important; text-align: center !important;
+  width: 34px; height: 34px; flex: 0 0 34px;
+}
+@media (max-width: 900px) {
+  .sa-shell .sa-overview-snapshot-scroll.sa-ov-snapshot-scroll-list {
+    grid-auto-rows: auto !important; max-height: none !important;
+    overflow: visible !important; padding-right: 0 !important; scroll-snap-type: none !important;
+  }
+  .sa-shell .sa-overview-snapshot-scroll .sa-overview-snapshot-card {
+    height: auto !important; min-height: 0 !important; max-height: none !important;
+    overflow: visible !important; scroll-snap-align: none !important;
+  }
+  .sa-shell .sa-overview-snapshot-scroll .sa-ov-snapshot-progress-text {
+    flex-shrink: 0; margin-bottom: 0;
+  }
+  .sa-shell .sa-overview-snapshot-scroll progress { flex-shrink: 0; }
 }

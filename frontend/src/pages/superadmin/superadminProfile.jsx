@@ -222,7 +222,7 @@ const otherDetails = useMemo(() => {
         "Active",
     },
   ];
-}, [profile]);  
+}, [profile]);
 
 
   return (
@@ -239,13 +239,7 @@ const otherDetails = useMemo(() => {
           styles.profileSummaryBlock
         }
       >
-        <div style={styles.avatarBox}>
-          <div style={styles.avatar}>
-            {getInitials(
-              superadminName
-            )}
-          </div>
-        </div>
+
 
 
         <div style={styles.infoBox}>
@@ -254,11 +248,10 @@ const otherDetails = useMemo(() => {
             Superadmin Details
           </p>
 
-          <h1
-            style={styles.profileName}
-          >
-            {superadminName}
-          </h1>
+          <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:10,minWidth:0}}>
+            <span aria-hidden="true" style={{width:44,height:44,flex:"0 0 44px",display:"grid",placeItems:"center",borderRadius:12,background:"#ff5733",color:"white",fontWeight:900,fontSize:18}}>{getInitials(superadminName)}</span>
+            <h1 style={{...styles.profileName,margin:0,fontSize:"clamp(22px, 3vw, 32px)",minWidth:0}}>{superadminName}</h1>
+          </div>
 
           <p
             style={styles.profileEmail}
@@ -610,7 +603,7 @@ const styles = {
 
   profileSummaryBlock: {
     width: "100%",
-    minHeight: "250px",
+    minHeight: "auto",
     background: "#ffffff",
     borderRadius: "28px",
     padding: "34px",
@@ -619,8 +612,7 @@ const styles = {
       "0 18px 46px rgba(15, 23, 42, 0.07)",
 
     display: "grid",
-    gridTemplateColumns:
-      "220px 1fr",
+    gridTemplateColumns: "minmax(0, 1fr)",
 
     gap: "30px",
     alignItems: "center",
