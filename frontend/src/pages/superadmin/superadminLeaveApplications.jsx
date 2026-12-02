@@ -1,3 +1,4 @@
+import { getEffectiveLeaveStatus } from "../../utils/effectiveLeaveStatus";
 import {
   useEffect,
   useMemo,
@@ -118,11 +119,10 @@ const SuperadminLeaveApplications = () => {
 };
 
 const getStatusLabel = (leave) => {
-  const status = String(
-    leave?.status || "pending"
-  )
-    .trim()
-    .toLowerCase();
+  if (String(leave?.revert_status || "").toLowerCase() === "pending") {
+    return "Reversal Pending";
+  }
+  const status = getEffectiveLeaveStatus(leave);
 
   if (
     status === "pending" &&
@@ -288,10 +288,7 @@ const getStatusLabel = (leave) => {
 
       return groupApplications.filter(
         (application) =>
-          String(
-            application.status ||
-              ""
-          ).toLowerCase() ===
+          getEffectiveLeaveStatus(application) ===
           filter && (filter !== "pending" || String(application.revert_status || "none").toLowerCase() !== "approved")
       );
     }, [
@@ -408,10 +405,7 @@ if (leaveType === "sick") {
         matching
           .filter(
             (item) =>
-              String(
-                item.status ||
-                  ""
-              ).toLowerCase() ===
+              getEffectiveLeaveStatus(item) ===
               "approved"
           )
           .reduce(
@@ -428,10 +422,7 @@ if (leaveType === "sick") {
         matching
           .filter(
             (item) =>
-              String(
-                item.status ||
-                  ""
-              ).toLowerCase() ===
+              getEffectiveLeaveStatus(item) ===
               "pending"
           )
           .reduce(
@@ -459,10 +450,7 @@ if (leaveType === "sick") {
         );
 
       const selectedIsPending =
-        String(
-          selectedLeave.status ||
-            ""
-        ).toLowerCase() ===
+        getEffectiveLeaveStatus(selectedLeave) ===
         "pending";
 
       return {
@@ -604,7 +592,7 @@ if (leaveType === "sick") {
   const countStatus = (list, status) =>
     list.filter(
       (a) =>
-        String(a.status || "").toLowerCase() === status
+        getEffectiveLeaveStatus(a) === status
     ).length;
 
   const cards = [
@@ -812,7 +800,7 @@ return (
               "all",
               "pending",
               "approved",
-              "rejected",
+              "rejected", "reverted",
             ].map((item) => (
               <button
                 type="button"
@@ -1068,9 +1056,9 @@ return (
                           style={{
                             ...styles.statusBadge,
 
-                            ...(leave.status === "approved"
+                            ...(["approved", "reverted"].includes(getEffectiveLeaveStatus(leave))
   ? styles.approvedBadge
-  : leave.status === "rejected"
+  : getEffectiveLeaveStatus(leave) === "rejected"
   ? styles.rejectedBadge
   : Number(
       leave.escalated_for_approval
@@ -1169,9 +1157,9 @@ return (
                 style={{
                   ...styles.statusBadge,
 
-                 ...(selectedLeave.status === "approved"
+                 ...(["approved", "reverted"].includes(getEffectiveLeaveStatus(selectedLeave))
   ? styles.approvedBadge
-  : selectedLeave.status === "rejected"
+  : getEffectiveLeaveStatus(selectedLeave) === "rejected"
   ? styles.rejectedBadge
   : Number(
       selectedLeave.escalated_for_approval
@@ -1427,8 +1415,7 @@ return (
                   </div>
                 </div>
 
-                {selectedLeave.status ===
-                  "pending" && (
+                {getEffectiveLeaveStatus(selectedLeave) === "pending" && (
                   <div
                     style={
                       styles.afterApproval
@@ -1469,7 +1456,7 @@ return (
               </div>
             )}
 
-         {selectedLeave.status === "pending" &&
+         {getEffectiveLeaveStatus(selectedLeave) === "pending" &&
 [
   "employee",
   "admin",
@@ -1553,8 +1540,7 @@ return (
       </button>
     </div>
   </>
-) : selectedLeave.status ===
-    "pending" ? (
+) : getEffectiveLeaveStatus(selectedLeave) === "pending" ? (
   <section
     style={
       styles.employeePendingBox

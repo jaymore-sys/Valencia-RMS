@@ -1,3 +1,4 @@
+import { getEffectiveLeaveStatus } from "../../utils/effectiveLeaveStatus";
 import "./adminRemainingPolish.css";
 import {
   useEffect,
@@ -142,11 +143,7 @@ const AdminLeaveApplications = () => {
     return "Full Day";
   };
  const getStatusLabel = (leave) => {
-  const status = String(
-    leave?.status || "pending"
-  )
-    .trim()
-    .toLowerCase();
+  const status = getEffectiveLeaveStatus(leave);
 
   const revertStatus = String(
     leave?.revert_status || "none"
@@ -155,16 +152,14 @@ const AdminLeaveApplications = () => {
     .toLowerCase();
 
   if (revertStatus === "pending") {
-    return "Revert Applied";
+    return "Reversal Pending";
   }
 
   if (revertStatus === "approved") {
     return "Reverted";
   }
 
-  if (revertStatus === "rejected") {
-    return "Revert Rejected";
-  }
+
 
   if (
     status === "pending" &&
@@ -262,9 +257,12 @@ const AdminLeaveApplications = () => {
     return true;
   };
   const isWaiting = (leave) =>
-    String(leave?.revert_status || '').toLowerCase() === 'pending' ||
-    String(leave?.status || '').toLowerCase() === 'pending';
-  const nextPending = (list, currentId) =>
+        getEffectiveLeaveStatus(leave) !== "reverted" &&
+        (
+          String(leave?.revert_status || "").toLowerCase() === "pending" ||
+          getEffectiveLeaveStatus(leave) === "pending"
+        );
+      const nextPending = (list, currentId) =>
     list.find(item => String(item.leave_id) !== String(currentId) &&
       audienceMatches(item) && isWaiting(item)) || null;
 
@@ -272,7 +270,7 @@ const AdminLeaveApplications = () => {
     useMemo(() => {
             const visible = applications.filter(leave => audienceMatches(leave));
       if (filter === "all") return visible;
-      return visible.filter(leave => String(leave.status || '').toLowerCase() === filter);
+      return visible.filter(leave => getEffectiveLeaveStatus(leave) === filter);
     }, [
             applications, filter, audience, admin,
     ]);
@@ -382,10 +380,7 @@ if (leaveType === "sick") {
         matching
           .filter(
             (item) =>
-              String(
-                item.status ||
-                  ""
-              ).toLowerCase() ===
+              getEffectiveLeaveStatus(item) ===
               "approved"
           )
           .reduce(
@@ -402,10 +397,7 @@ if (leaveType === "sick") {
         matching
           .filter(
             (item) =>
-              String(
-                item.status ||
-                  ""
-              ).toLowerCase() ===
+              getEffectiveLeaveStatus(item) ===
               "pending"
           )
           .reduce(
@@ -433,10 +425,7 @@ if (leaveType === "sick") {
         );
 
       const selectedIsPending =
-        String(
-          selectedLeave.status ||
-            ""
-        ).toLowerCase() ===
+        getEffectiveLeaveStatus(selectedLeave) ===
         "pending";
 
       return {
@@ -870,7 +859,7 @@ return (
               "all",
               "pending",
               "approved",
-              "rejected",
+              "rejected", "reverted",
             ].map((item) => (
               <button
                 type="button"
@@ -1074,9 +1063,9 @@ return (
       leave.revert_status || "none"
     ).toLowerCase() === "rejected"
   ? styles.rejectedBadge
-  : leave.status === "approved"
+  : ["approved", "reverted"].includes(getEffectiveLeaveStatus(leave))
   ? styles.approvedBadge
-  : leave.status === "rejected"
+  : getEffectiveLeaveStatus(leave) === "rejected"
   ? styles.rejectedBadge
   : styles.pendingBadge),
                           }}
@@ -1150,11 +1139,9 @@ return (
                 style={{
                   ...styles.statusBadge,
 
-                  ...(selectedLeave.status ===
-                  "approved"
+                  ...(["approved", "reverted"].includes(getEffectiveLeaveStatus(selectedLeave))
                     ? styles.approvedBadge
-                    : selectedLeave.status ===
-                      "rejected"
+                    : getEffectiveLeaveStatus(selectedLeave) === "rejected"
                     ? styles.rejectedBadge
                     : styles.pendingBadge),
                 }}
@@ -1465,8 +1452,7 @@ return (
                   </div>
                 </div>
 
-                {selectedLeave.status ===
-                  "pending" && (
+                {getEffectiveLeaveStatus(selectedLeave) === "pending" && (
                   <div
                     style={
                       styles.afterApproval
@@ -1507,8 +1493,7 @@ return (
               </div>
             )}
 
-            {selectedLeave.status ===
-  "pending" ? (
+            {getEffectiveLeaveStatus(selectedLeave) === "pending" ? (
   Number(
     selectedLeave
       .escalated_for_approval

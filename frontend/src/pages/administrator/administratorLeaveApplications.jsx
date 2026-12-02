@@ -1,3 +1,4 @@
+import { getEffectiveLeaveStatus } from "../../utils/effectiveLeaveStatus";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, RefreshCw, Send, X } from "lucide-react";
 
@@ -63,7 +64,7 @@ const LEAVE_CARDS = [
   { key: "festival", title: "Festival Leave", description: "Choose from available festival holidays" },
 ];
 
-const HISTORY_FILTERS = ["all", "pending", "approved", "rejected"];
+const HISTORY_FILTERS = ["all", "pending", "approved", "rejected", "reverted"];
 
 const getTomorrowDate = () => {
   const date = new Date();
@@ -236,7 +237,7 @@ const HistoryTable = ({ loading, applications }) => {
 
         <tbody>
           {applications.map((application) => {
-            const status = String(application.status || "pending").toLowerCase();
+            const status = getEffectiveLeaveStatus(application);
 
             return (
               <tr key={application.leave_id}>
@@ -266,7 +267,7 @@ const HistoryTable = ({ loading, applications }) => {
                   <span
                     style={{
                       ...styles.statusBadge,
-                      ...(status === "approved"
+                      ...((status === "approved" || status === "reverted")
                         ? styles.approvedBadge
                         : status === "rejected"
                         ? styles.rejectedBadge
@@ -399,9 +400,7 @@ return workingDays;
 
     return applications.filter(
       (application) =>
-        String(
-          application.status || ""
-        ).toLowerCase() === historyFilter
+        getEffectiveLeaveStatus(application) === historyFilter
     );
   }, [
     applications,
@@ -416,7 +415,7 @@ return workingDays;
             (application) =>
               application.leave_type === "festival" &&
               ["pending", "approved"].includes(
-                String(application.status || "").toLowerCase()
+                getEffectiveLeaveStatus(application)
               )
           )
           .map((application) => String(application.start_date || "").slice(0, 10))
@@ -961,9 +960,7 @@ if (isUnpaid && !form.subject.trim()) {
 
                 <tbody>
                   {departmentLeaves.map((leave) => {
-                    const status = String(
-                      leave.status || "pending"
-                    ).toLowerCase();
+                    const status = getEffectiveLeaveStatus(leave);
 
                     return (
                       <tr key={leave.leave_id}>
@@ -1017,7 +1014,7 @@ if (isUnpaid && !form.subject.trim()) {
                           <span
                             style={{
                               ...styles.statusBadge,
-                              ...(status === "approved"
+                              ...((status === "approved" || status === "reverted")
                                 ? styles.approvedBadge
                                 : status === "rejected"
                                 ? styles.rejectedBadge
@@ -1091,7 +1088,7 @@ if (isUnpaid && !form.subject.trim()) {
                           application.leave_type === "festival" &&
                           String(application.start_date || "").slice(0, 10) === date &&
                           ["pending", "approved"].includes(
-                            String(application.status || "").toLowerCase()
+                            getEffectiveLeaveStatus(application)
                           )
                       );
 

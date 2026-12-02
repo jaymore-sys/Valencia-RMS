@@ -1,3 +1,4 @@
+import { getEffectiveLeaveStatus } from "../../utils/effectiveLeaveStatus";
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -89,7 +90,7 @@ const HISTORY_FILTERS = [
   "all",
   "pending",
   "approved",
-  "rejected",
+  "rejected", "reverted",
 ];
 
 const getTomorrowDate = () => {
@@ -556,10 +557,7 @@ const HistoryTable = ({
         <tbody>
           {applications.map(
             (application) => {
-              const status = String(
-                application.status ||
-                "pending"
-              ).toLowerCase();
+              const status = getEffectiveLeaveStatus(application);
 
               const revertStatus =
                 String(
@@ -671,8 +669,7 @@ const canRequestRevert =
                       style={{
                         ...styles.statusBadge,
 
-                        ...(status ===
-                          "approved"
+                        ...((status === "approved" || status === "reverted")
                           ? styles.approvedBadge
                           : status ===
                             "rejected"
@@ -951,9 +948,7 @@ return workingDays;
 
         return applications.filter(
           (application) =>
-            String(
-              application.status || ""
-            ).toLowerCase() ===
+            getEffectiveLeaveStatus(application) ===
             historyFilter
         );
       }, [
@@ -974,10 +969,7 @@ return workingDays;
                     "pending",
                     "approved",
                   ].includes(
-                    String(
-                      application.status ||
-                      ""
-                    ).toLowerCase()
+                    getEffectiveLeaveStatus(application)
                   )
               )
               .map((application) =>
@@ -1843,11 +1835,7 @@ const unpaidSickSummary =
         }
 
         const status =
-          String(
-            application.status || ""
-          )
-            .trim()
-            .toLowerCase();
+          getEffectiveLeaveStatus(application);
 
         const days =
           Number(
@@ -2411,10 +2399,7 @@ const casualAvailable = Number(
                                   "pending",
                                   "approved",
                                 ].includes(
-                                  String(
-                                    application.status ||
-                                    ""
-                                  ).toLowerCase()
+                                  getEffectiveLeaveStatus(application)
                                 )
                             );
 
