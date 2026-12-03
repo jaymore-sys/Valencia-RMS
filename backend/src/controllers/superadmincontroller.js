@@ -2920,6 +2920,7 @@ const getSuperadminUserById = async (req, res) => {
           total_days,
           reason,
           status,
+          revert_status,
           escalated_for_approval
         FROM leave_applications
         WHERE employee_id = ?
@@ -3150,6 +3151,7 @@ const getSuperadminLeaves = async (
           la.half_day_session,
           la.reason,
 la.status,
+la.revert_status,
 la.review_remark,
 la.reviewed_by,
 
@@ -3288,6 +3290,7 @@ escalator.email
 
         ORDER BY
           CASE
+            WHEN LOWER(COALESCE(la.revert_status, 'none')) = 'approved' THEN 4
             WHEN la.status = 'pending'
             THEN 1
 
@@ -3530,6 +3533,7 @@ const reviewSuperadminLeave = async (
           la.total_days,
           la.reason,
 la.status,
+la.revert_status,
 la.escalated_for_approval,
 la.duration_type,
 la.half_day_session,
@@ -3611,8 +3615,18 @@ la.half_day_session,
         });
     }
 
-    const leave =
-      leaveRows[0];
+    const leave = leaveRows[0];
+
+    const reversalStatus = String(leave.revert_status || "none").trim().toLowerCase();
+    if (reversalStatus === "approved" || reversalStatus === "pending") {
+      await connection.rollback();
+      return res.status(400).json({
+        success: false,
+        message: reversalStatus === "approved"
+          ? "This leave has already been reverted."
+          : "Review the pending reversal request first."
+      });
+    }
 
     if (
       String(

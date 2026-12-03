@@ -1,3 +1,4 @@
+import { getEffectiveLeaveStatus } from "../../utils/effectiveLeaveStatus";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Download,
@@ -587,9 +588,9 @@ const filteredUsers = useMemo(() => {
                       </div>
 
                       <span className="sa-users-badge">
-                        {Number(leave.escalated_for_approval)
+                        {getEffectiveLeaveStatus(leave) === "reverted" ? "Reverted" : (Number(leave.escalated_for_approval)
                           ? `${leave.status} · escalated`
-                          : leave.status}
+                          : leave.status)}
                       </span>
                     </button>
                   ))}

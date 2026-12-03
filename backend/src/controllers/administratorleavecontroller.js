@@ -87,6 +87,7 @@ const getAdministratorDepartmentLeaves = async (req, res) => {
 
         la.reason,
         la.status,
+        la.revert_status,
         la.review_remark,
 
         DATE_FORMAT(
@@ -136,6 +137,7 @@ const getAdministratorDepartmentLeaves = async (req, res) => {
 
       ORDER BY
         CASE
+          WHEN LOWER(COALESCE(la.revert_status, 'none')) = 'approved' THEN 4
           WHEN la.status = 'pending' THEN 1
           WHEN la.status = 'approved' THEN 2
           WHEN la.status = 'rejected' THEN 3
