@@ -3768,7 +3768,7 @@ const exportHrAttendance = async (
               );
 
             const latePenaltyDays =
-  Math.floor(totals.late / 5);
+  Math.floor(totals.late / 6);
 
 totals.lop +=
   latePenaltyDays;
@@ -5106,7 +5106,7 @@ const getHrEmployeeSummary = async (
         );
 
       const latePenaltyDays =
-  Math.floor(summary.late / 5);
+  Math.floor(summary.late / 6);
 
 summary.lop =
   summary.absent +
