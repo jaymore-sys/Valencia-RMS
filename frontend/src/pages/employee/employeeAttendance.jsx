@@ -1634,8 +1634,18 @@ const EmployeeAttendance = ({
                             </span>
                           </td>
                           <td style={styles.td}>
-                            <FormattedVisitText value={visit.review_remark} />
-                            {visit.coverage_visit_id && <small title="Individual attendance approved; team report approval remains pending." style={{display:"block"}}>Approved{visit.coverage_reviewer ? ` by ${visit.coverage_reviewer}` : ""}.</small>}
+                            {visit.review_remark && (
+                              <FormattedVisitText value={visit.review_remark} />
+                            )}
+                            {visit.coverage_review_remark && (
+                              <div style={{fontSize:12,color:"#64748b",lineHeight:1.5,overflowWrap:"anywhere"}}>
+                                <span>Attendance approval: </span>
+                                <FormattedVisitText value={visit.coverage_review_remark} />
+                              </div>
+                            )}
+                            {!visit.review_remark && !visit.coverage_review_remark && (
+                              <span style={{color:"#94a3b8"}}>?</span>
+                            )}
                           </td>
                           <td style={styles.td}>
                             <button type="button" onClick={() => openEmployeeCorrection(visit)}

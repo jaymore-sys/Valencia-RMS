@@ -2297,11 +2297,13 @@ await fetchEmployeeSummary({
                         <small style={{display:'block'}}>Group visit · {visit.participant_ids.length} employees</small>}
                     </span>
 
-                    <span
-                      className="ellipsis"
-                      title={visit.review_remark || "-"}
-                    >
-                      {visit.review_remark || "-"}
+                    <span style={{whiteSpace:"normal",overflowWrap:"anywhere"}}>
+                      {visit.review_remark || (!visit.coverage_review_remark ? "-" : null)}
+                      {visit.coverage_review_remark && (
+                        <small style={{display:"block",color:"#64748b",lineHeight:1.5}}>
+                          Attendance approval: {visit.coverage_review_remark}
+                        </small>
+                      )}
                     </span>
                   </div>
                 ))
@@ -2378,6 +2380,11 @@ await fetchEmployeeSummary({
 
             <span>
               {leave.leave_type || "-"}
+              {["full_day", "half_day"].includes(normalize(leave.duration_type)) && (
+                <small style={{display:"block",marginTop:4,color:"#64748b",fontSize:12,fontWeight:400}}>
+                  {titleCase(leave.duration_type)}
+                </small>
+              )}
             </span>
 
             <span>

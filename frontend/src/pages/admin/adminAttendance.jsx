@@ -3814,13 +3814,13 @@ const styles = {
     fontWeight: 700,
   },
   reviewRemark: {
-    marginTop: "7px",
-    padding: "7px 9px",
-    background: "#f8fafc",
-    borderRadius: "8px",
+    marginTop: "6px",
     color: "#64748b",
     fontSize: "12px",
-    fontWeight: 700,
+    fontWeight: 400,
+    lineHeight: 1.5,
+    whiteSpace: "normal",
+    overflowWrap: "anywhere",
   },
   allVisitsHeader: {
     marginBottom: "14px",
