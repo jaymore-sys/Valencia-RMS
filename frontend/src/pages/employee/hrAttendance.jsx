@@ -2283,7 +2283,7 @@ await fetchEmployeeSummary({
 
                     <div>
                       <StatusBadge value={titleCase(coverageStatus(visit))} />
-                      {visit.coverage_visit_id && <small style={{display:"block"}}>{coverageLabel(visit)}. Team report pending.</small>}
+                      {visit.coverage_visit_id && <small title="Individual attendance approved; team report approval remains pending." style={{display:"block"}}>Attendance covered</small>}
                     </div>
 
                     <span>{visit.coverage_visit_id ? (visit.coverage_reviewer || "-") : (visit.reviewed_by_name || "-")}</span>

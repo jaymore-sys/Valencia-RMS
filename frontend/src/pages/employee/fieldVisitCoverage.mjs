@@ -15,4 +15,4 @@ export function coveredVisits(rows, employeeId, hr = false) {
   });
 }
 export const coverageStatus = row => row.coverage_visit_id ? 'approved' : norm(row.status);
-export const coverageLabel = row => row.coverage_visit_id ? 'Covered by Approved Visit #' + row.coverage_visit_id : null;
+export const coverageLabel = row => row.coverage_visit_id ? 'Approved' : null;

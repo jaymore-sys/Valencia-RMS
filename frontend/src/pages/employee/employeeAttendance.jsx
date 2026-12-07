@@ -1635,7 +1635,7 @@ const EmployeeAttendance = ({
                           </td>
                           <td style={styles.td}>
                             <FormattedVisitText value={visit.review_remark} />
-                            {visit.coverage_visit_id && <small style={{display:"block"}}>Team report pending; individual visit approved{visit.coverage_reviewer ? ` by ${visit.coverage_reviewer}` : ""}.</small>}
+                            {visit.coverage_visit_id && <small title="Individual attendance approved; team report approval remains pending." style={{display:"block"}}>Approved{visit.coverage_reviewer ? ` by ${visit.coverage_reviewer}` : ""}.</small>}
                           </td>
                           <td style={styles.td}>
                             <button type="button" onClick={() => openEmployeeCorrection(visit)}
