@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import api from "../../api/axios";
+import { coveredVisits, coverageStatus, coverageLabel } from "./fieldVisitCoverage.mjs";
 import PhoneSelect from "../../components/PhoneSelect";
 import HrRulesPanel from "./HrRulesPanel";
 import "../../layouts/hrAttendance.css";
@@ -833,10 +834,12 @@ const filteredLeaveSummary =
     return result;
   }, [filteredLeaves]);
 
+  const displayFieldVisits = useMemo(() => coveredVisits(fieldVisits, null, true), [fieldVisits]);
+  const coveredCount = displayFieldVisits.filter(v => v.coverage_visit_id).length;
   const filteredFieldVisits = useMemo(() => {
     const term = search.trim().toLowerCase();
 
-    return fieldVisits.filter((visit) => {
+    return displayFieldVisits.filter((visit) => {
       const searchable = [
         visit.employee_name,
         visit.employee_code,
@@ -865,14 +868,14 @@ const filteredLeaveSummary =
 
       if (
         fieldStatus !== "all" &&
-        normalize(visit.status) !== fieldStatus
+        coverageStatus(visit) !== fieldStatus
       ) {
         return false;
       }
 
       return true;
     });
-  }, [fieldVisits, search, department, fieldStatus]);
+  }, [displayFieldVisits, search, department, fieldStatus]);
 
  const applyFilters = () => {
   setPage(1);
@@ -2220,8 +2223,8 @@ await fetchEmployeeSummary({
         <>
           <div className="hr-metrics six">
             <Metric label="Total Visits" value={fieldSummary.total || 0} />
-            <Metric label="Pending" value={fieldSummary.pending || 0} />
-            <Metric label="Approved" value={fieldSummary.approved || 0} />
+            <Metric label="Pending" value={Math.max(0, (fieldSummary.pending || 0) - coveredCount)} />
+            <Metric label="Approved / Covered" value={(fieldSummary.approved || 0) + coveredCount} />
             <Metric label="Rejected" value={fieldSummary.rejected || 0} />
             <Metric label="Employees" value={fieldSummary.employees || 0} />
             <Metric label="Locations" value={fieldSummary.locations || 0} />
@@ -2255,7 +2258,7 @@ await fetchEmployeeSummary({
                 filteredFieldVisits.map((visit, index) => (
                   <div
                     className="hr-field-grid hr-table-row"
-                    key={visit.visit_id || index}
+                    key={`${visit.visit_id || index}-${visit.employee_id || index}`}
                   >
                     <Employee
                       name={visit.employee_name}
@@ -2279,10 +2282,11 @@ await fetchEmployeeSummary({
                     </span>
 
                     <div>
-                      <StatusBadge value={titleCase(visit.status)} />
+                      <StatusBadge value={titleCase(coverageStatus(visit))} />
+                      {visit.coverage_visit_id && <small style={{display:"block"}}>{coverageLabel(visit)}. Team report pending.</small>}
                     </div>
 
-                    <span>{visit.reviewed_by_name || "-"}</span>
+                    <span>{visit.coverage_visit_id ? (visit.coverage_reviewer || "-") : (visit.reviewed_by_name || "-")}</span>
 
                     <span className="ellipsis" title={visit.comment || "-"}>
                       {visit.comment || "-"}

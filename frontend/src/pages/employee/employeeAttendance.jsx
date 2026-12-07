@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import api from "../../api/axios";
+import { coveredVisits, coverageStatus, coverageLabel } from "./fieldVisitCoverage.mjs";
 import FieldVisitDocuments from "../../components/FieldVisitDocuments";
 const getResponseData = (response) => {
   return response?.data?.data || response?.data || {};
@@ -1195,13 +1196,13 @@ const EmployeeAttendance = ({
   const summaryToShow = activeRange === "all" && !searchText && statusFilter === "all"
     ? summary
     : visibleSummary;
+  const displayFieldVisits = useMemo(() => coveredVisits(fieldVisits, profile.user_id), [fieldVisits, profile.user_id]);
+  const coveredCount = displayFieldVisits.filter(v => v.coverage_visit_id).length;
   const filteredFieldVisits = useMemo(() => {
     const query =
       visitSearch.trim().toLowerCase();
-    return fieldVisits.filter((visit) => {
-      const status = String(
-        visit.status || ""
-      ).toLowerCase();
+    return displayFieldVisits.filter((visit) => {
+      const status = coverageStatus(visit);
       const matchesStatus =
         visitStatus === "all" ||
         status === visitStatus;
@@ -1237,7 +1238,7 @@ const EmployeeAttendance = ({
       return matchesStatus && matchesSearch;
     });
   }, [
-    fieldVisits,
+    displayFieldVisits,
     visitSearch,
     visitStatus,
   ]);
@@ -1469,13 +1470,13 @@ const EmployeeAttendance = ({
             </div>
             <div style={styles.statCard}>
               <strong>
-                {visitSummary.approved}
+                {visitSummary.approved + coveredCount}
               </strong>
-              <span>Approved</span>
+              <span>Approved / Covered</span>
             </div>
             <div style={styles.statCard}>
               <strong>
-                {visitSummary.pending}
+                {Math.max(0, visitSummary.pending - coveredCount)}
               </strong>
               <span>Pending</span>
             </div>
@@ -1622,18 +1623,19 @@ const EmployeeAttendance = ({
                             <span
                               style={{
                                 ...styles.visitStatusBadge,
-                                ...(status === "approved"
+                                ...(coverageStatus(visit) === "approved"
                                   ? styles.visitApproved
                                   : status === "rejected"
                                     ? styles.visitRejected
                                     : styles.visitPending),
                               }}
                             >
-                              {status.charAt(0).toUpperCase() + status.slice(1)}
+                              {coverageLabel(visit) || (status.charAt(0).toUpperCase() + status.slice(1))}
                             </span>
                           </td>
                           <td style={styles.td}>
                             <FormattedVisitText value={visit.review_remark} />
+                            {visit.coverage_visit_id && <small style={{display:"block"}}>Team report pending; individual visit approved{visit.coverage_reviewer ? ` by ${visit.coverage_reviewer}` : ""}.</small>}
                           </td>
                           <td style={styles.td}>
                             <button type="button" onClick={() => openEmployeeCorrection(visit)}
