@@ -3165,10 +3165,7 @@ async (
 
     }
 
-    await db.query(
-
-      `
-
+    const [reviewResult] = await db.query(`
         UPDATE employee_field_visits
 
         SET
@@ -3183,8 +3180,7 @@ async (
 
           updated_at = NOW()
 
-        WHERE visit_id = ?
-
+        WHERE visit_id = ? AND LOWER(TRIM(status)) = 'pending'
       `,
 
       [
@@ -3202,6 +3198,13 @@ async (
       ]
 
     );
+
+    if (!reviewResult.affectedRows) {
+      return res.status(409).json({
+        success: false,
+        message: "This field visit has already been reviewed."
+      });
+    }
 
     const [updatedRows] =
 
@@ -3224,6 +3227,7 @@ async (
               '%Y-%m-%d'
 
             ) AS visit_date,
+            DATE_FORMAT(fv.end_date, '%Y-%m-%d') AS end_date,
 
             fv.duration_type,
 

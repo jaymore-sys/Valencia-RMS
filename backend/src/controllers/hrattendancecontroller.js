@@ -1095,14 +1095,20 @@ const buildHrAttendanceData = async (
          fv.reviewed_by
 
     WHERE
-      fv.employee_id IN (${placeholders})
+      (
+        fv.employee_id IN (${placeholders})
+        OR EXISTS (
+          SELECT 1
+          FROM field_visit_members fvm
+          WHERE fvm.visit_id = fv.visit_id
+          AND fvm.employee_id IN (${placeholders})
+        )
+      )
 
       AND LOWER(
         TRIM(fv.status)
       ) IN (
-        'pending',
-        'approved',
-        'rejected'
+        'pending', 'approved', 'rejected', 'changes_requested'
       )
 
     ORDER BY
@@ -1128,7 +1134,7 @@ const buildHrAttendanceData = async (
       fv.visit_date DESC,
       fv.visit_id DESC
     `,
-    userIds
+    [...userIds, ...userIds]
   );
 
   /* =========================================================
