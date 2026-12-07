@@ -2298,7 +2298,7 @@ await fetchEmployeeSummary({
                     </span>
 
                     <span style={{whiteSpace:"normal",overflowWrap:"anywhere"}}>
-                      {visit.review_remark || (!visit.coverage_review_remark ? "-" : null)}
+                      {visit.review_remark || ""}
                       {visit.coverage_review_remark && (
                         <small style={{display:"block",color:"#64748b",lineHeight:1.5}}>
                           Attendance approval: {visit.coverage_review_remark}

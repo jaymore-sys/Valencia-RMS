@@ -1643,9 +1643,6 @@ const EmployeeAttendance = ({
                                 <FormattedVisitText value={visit.coverage_review_remark} />
                               </div>
                             )}
-                            {!visit.review_remark && !visit.coverage_review_remark && (
-                              <span style={{color:"#94a3b8"}}>?</span>
-                            )}
                           </td>
                           <td style={styles.td}>
                             <button type="button" onClick={() => openEmployeeCorrection(visit)}
