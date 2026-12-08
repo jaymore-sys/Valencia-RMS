@@ -11,6 +11,30 @@ const {
 
 const { HR_EMAILS, isAuthorizedHR } = require("../utils/hrattendanceaccess");
 
+
+const getNovemberSettlement91 = async (fromDate, toDate) => {
+  if (
+    fromDate !== "2026-11-01" ||
+    toDate !== "2026-11-30"
+  ) return 0;
+
+  try {
+    const [rows] = await db.query(
+      "SELECT adjustment_days FROM employee_leave_adjustments " +
+      "WHERE employee_id = ? AND leave_type = ? " +
+      "AND adjustment_type = ? AND remark = ?",
+      [91, "mandatory", "reduce", "LOP-SETTLEMENT-91-2026-11"]
+    );
+
+    return rows.length === 1 &&
+      Number(rows[0].adjustment_days) === -8 ? 8 : 0;
+
+  } catch (error) {
+    console.error("November settlement lookup:", error.message);
+    return 0;
+  }
+};
+
 const FIXED_HOLIDAYS = {
   "01-26": "Republic Day",
   "05-01": "Maharashtra Day",
@@ -3508,8 +3532,10 @@ const exportHrAttendance = async (
         }
       );
 
-      const summaryRows =
-        result.users
+      const settlement91 =
+    await getNovemberSettlement91(fromDate, toDate);
+
+  const summaryRows = result.users
           .map((user) => {
             const employeeRecords =
               recordsByUser.get(
@@ -3776,8 +3802,11 @@ const exportHrAttendance = async (
             const latePenaltyDays =
   Math.floor(totals.late / 6);
 
-totals.lop +=
-  latePenaltyDays;
+totals.lop += latePenaltyDays;
+
+  if (Number(user.user_id) === 91 && settlement91 === 8) {
+    totals.lop = Math.max(0, totals.lop - 8);
+  }
 
 totals.total_days =
   totals.working_days +
@@ -4803,8 +4832,10 @@ const getHrEmployeeSummary = async (
       }
     );
 
-    const employeeSummaries =
-      [];
+    const settlement91 =
+    await getNovemberSettlement91(fromDate, toDate);
+
+  const employeeSummaries = [];
 
     for (
       const user of users
@@ -5120,6 +5151,10 @@ summary.lop =
   fieldVisitHalfDayLoss +
   summary.unpaid_leave +
   latePenaltyDays;
+
+  if (Number(user.user_id) === 91 && settlement91 === 8) {
+    summary.lop = Math.max(0, summary.lop - 8);
+  }
 
 summary.total_days =
   summary.working_days +
