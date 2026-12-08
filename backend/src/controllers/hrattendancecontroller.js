@@ -11,6 +11,35 @@ const {
 
 const { HR_EMAILS, isAuthorizedHR } = require("../utils/hrattendanceaccess");
 
+
+/* One-time authorized November 2026 LOP settlement.
+   Existing attendance and leave policy remains unchanged. */
+const getNovemberLopSettlement = async (fromDate, toDate) => {
+  if (
+    fromDate !== "2026-11-01" ||
+    toDate !== "2026-11-30"
+  ) {
+    return 0;
+  }
+
+  const [rows] = await db.query(
+    `SELECT adjustment_id, adjustment_days
+      FROM employee_leave_adjustments
+      WHERE employee_id = 91
+      AND leave_type = 'mandatory'
+      AND adjustment_type = 'reduce'
+      AND remark = ?
+      AND adjustment_days = -6`,
+    ["LOP-SETTLEMENT-91-2026-11"]
+  );
+
+  if (rows.length > 1) {
+    throw new Error("Duplicate November LOP settlement");
+  }
+
+  return rows.length === 1 ? 6 : 0;
+};
+
 const FIXED_HOLIDAYS = {
   "01-26": "Republic Day",
   "05-01": "Maharashtra Day",
@@ -3508,6 +3537,9 @@ const exportHrAttendance = async (
         }
       );
 
+      const novemberLopSettlement =
+        await getNovemberLopSettlement(fromDate, toDate);
+
       const summaryRows =
         result.users
           .map((user) => {
@@ -3776,8 +3808,14 @@ const exportHrAttendance = async (
             const latePenaltyDays =
   Math.floor(totals.late / 6);
 
-totals.lop +=
-  latePenaltyDays;
+totals.lop += latePenaltyDays;
+
+  if (Number(user.user_id) === 91) {
+    totals.lop = Math.max(
+      0,
+      totals.lop - novemberLopSettlement
+    );
+  }
 
 totals.total_days =
   totals.working_days +
@@ -4803,8 +4841,10 @@ const getHrEmployeeSummary = async (
       }
     );
 
-    const employeeSummaries =
-      [];
+    const novemberLopSettlement =
+      await getNovemberLopSettlement(fromDate, toDate);
+
+    const employeeSummaries = [];
 
     for (
       const user of users
@@ -5120,6 +5160,13 @@ summary.lop =
   fieldVisitHalfDayLoss +
   summary.unpaid_leave +
   latePenaltyDays;
+
+if (Number(user.user_id) === 91) {
+  summary.lop = Math.max(
+    0,
+    summary.lop - novemberLopSettlement
+  );
+}
 
 summary.total_days =
   summary.working_days +
